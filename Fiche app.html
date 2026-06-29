@@ -1,0 +1,110 @@
+
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Sales OS Ultimate</title>
+<style>
+body{margin:0;font-family:Arial,sans-serif;background:#0f1115;color:#fff}
+.wrap{max-width:800px;margin:auto;padding:16px}
+.card{background:#1b1f27;border-radius:16px;padding:16px;margin-bottom:16px}
+.grid{display:grid;grid-template-columns:repeat(5,1fr);gap:8px}
+.dot{aspect-ratio:1;border:none;border-radius:50%;background:#555;color:#fff;font-weight:bold}
+.stats{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}
+.stat{background:#272c36;border-radius:12px;padding:12px;text-align:center}
+button.action{width:100%;padding:14px;border:none;border-radius:12px;font-weight:bold;color:#fff;background:#16a34a}
+.sheet{display:none;position:fixed;inset:0;background:rgba(0,0,0,.6);align-items:flex-end}
+.panel{background:#222;width:100%;padding:16px;border-radius:18px 18px 0 0}
+.panel button{width:100%;padding:14px;margin:6px 0;border:none;border-radius:12px;color:#fff;font-weight:bold}
+table{width:100%;border-collapse:collapse}
+th,td{padding:8px;border-bottom:1px solid #333;text-align:center}
+</style>
+</head>
+<body>
+<div class="wrap">
+<div class="card">
+<h2>📞 Sales OS Ultimate</h2>
+<div><b id="done">0</b>/100 appels</div>
+<progress id="prog" max="100" value="0" style="width:100%"></progress>
+</div>
+
+<div class="stats">
+<div class="stat">🟢<div id="g">0</div><small>Envoyés</small></div>
+<div class="stat">🔴<div id="r">0</div><small>Refus</small></div>
+<div class="stat">🔵<div id="s">0</div><small>Secrétaire</small></div>
+<div class="stat">⚫<div id="p">0</div><small>Patron</small></div>
+</div>
+
+<div class="card"><div id="grid" class="grid"></div></div>
+
+<div class="card">
+<h3>📈 Taux</h3>
+<p>🟢 <span id="tg"></span></p>
+<p>🔴 <span id="tr"></span></p>
+<p>🔵 <span id="ts"></span></p>
+<p>⚫ <span id="tp"></span></p>
+<button class="action" id="finish">✅ Terminer la journée</button>
+</div>
+
+<div class="card">
+<h3>📅 Historique</h3>
+<table>
+<thead><tr><th>Date</th><th>Appels</th><th>🟢</th><th>Taux</th></tr></thead>
+<tbody id="history"></tbody>
+</table>
+</div>
+</div>
+
+<div id="sheet" class="sheet">
+<div class="panel">
+<button style="background:#22c55e" onclick="pick(0)">🟢 Envoyé</button>
+<button style="background:#ef4444" onclick="pick(1)">🔴 Refus</button>
+<button style="background:#3b82f6" onclick="pick(2)">🔵 Refus secrétaire</button>
+<button style="background:#333" onclick="pick(3)">⚫ Refus patron</button>
+<button style="background:#666" onclick="erase()">↺ Effacer cet appel</button>
+<button style="background:#555" onclick="closeSheet()">Fermer</button>
+</div>
+</div>
+
+<script>
+let current=-1;
+const cols=["#22c55e","#ef4444","#3b82f6","#222"];
+let calls=JSON.parse(localStorage.getItem("sales_calls")||JSON.stringify(Array(100).fill(-1)));
+let days=JSON.parse(localStorage.getItem("sales_days")||"[]");
+const btns=[];
+for(let i=0;i<100;i++){
+ let b=document.createElement("button");
+ b.className="dot";b.textContent=i+1;
+ b.onclick=()=>{current=i;sheet.style.display="flex";}
+ grid.appendChild(b);btns.push(b);
+}
+function pct(a,b){return b?((a/b)*100).toFixed(1)+"%":"0%";}
+function save(){localStorage.setItem("sales_calls",JSON.stringify(calls));}
+function closeSheet(){sheet.style.display="none";}
+function pick(v){calls[current]=v;save();closeSheet();render();}
+function erase(){calls[current]=-1;save();closeSheet();render();}
+function render(){
+ let c=[0,0,0,0],d=0;
+ calls.forEach((v,i)=>{btns[i].style.background=v==-1?"#555":cols[v];if(v>-1){d++;c[v]++;}});
+ done.textContent=d;prog.value=d;
+ g.textContent=c[0];r.textContent=c[1];s.textContent=c[2];p.textContent=c[3];
+ tg.textContent=pct(c[0],d);tr.textContent=pct(c[1],d);ts.textContent=pct(c[2],d);tp.textContent=pct(c[3],d);
+ history.innerHTML="";
+ days.forEach(x=>history.innerHTML+=`<tr><td>${x.date}</td><td>${x.calls}</td><td>${x.sent}</td><td>${x.rate}</td></tr>`);
+}
+finish.onclick=()=>{
+ let c=[0,0,0,0],d=0;
+ calls.forEach(v=>{if(v>-1){d++;c[v]++;}});
+ if(!d){alert("Aucun appel.");return;}
+ days.unshift({date:new Date().toLocaleDateString("fr-FR"),calls:d,sent:c[0],rate:pct(c[0],d)});
+ localStorage.setItem("sales_days",JSON.stringify(days));
+ calls=Array(100).fill(-1);
+ save();
+ render();
+ alert("Journée enregistrée.");
+};
+render();
+</script>
+</body>
+</html>
